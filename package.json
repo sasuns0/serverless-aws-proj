@@ -1,0 +1,11 @@
+{
+	"type": "module",
+	"dependencies": {
+		"@aws-sdk/client-dynamodb": "^3.1002.0",
+		"@aws-sdk/client-s3": "^3.1002.0",
+		"@aws-sdk/s3-request-presigner": "^3.1002.0"
+	},
+	"devDependencies": {
+		"serverless-iam-roles-per-function": "^3.2.0"
+	}
+}

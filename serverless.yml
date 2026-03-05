@@ -1,0 +1,43 @@
+# "org" ensures this Service is used with the correct Serverless Framework Access Key.
+org: sasunorg
+# "service" is the name of this project. This will also be added to your AWS resource names.
+service: serverless-aws-proj
+
+plugins:
+  - serverless-iam-roles-per-function
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: us-east-1
+  # Uncomment to easily set up a custom domain. Read the docs for more details:
+  # https://www.serverless.com/framework/docs/providers/aws/guide/domains
+  # domain: api.example.com
+
+functions:
+  createUpload:
+    handler: handlers/createUpload.handler
+    iamRoleStatementsName: create-upload-role
+    iamRoleStatements:
+      - Effect: "Allow"
+        Action:
+          - dynamodb:PutItem
+        Resource: !GetAtt uploadState.Arn
+    events:
+      - httpApi: "POST /uploads"
+
+resources:
+  Resources:
+    uploadState:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: uploadState
+        AttributeDefinitions:
+          - AttributeName: upload_id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: upload_id
+            KeyType: HASH
+        ProvisionedThroughput:
+          ReadCapacityUnits: 1
+          WriteCapacityUnits: 1
