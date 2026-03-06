@@ -1,69 +1,74 @@
-<!--
-title: 'AWS Simple HTTP Endpoint example in NodeJS'
-description: 'This template demonstrates how to make a simple HTTP API with Node.js running on AWS Lambda and API Gateway using the Serverless Framework.'
-layout: Doc
-framework: v4
-platform: AWS
-language: nodeJS
-authorLink: 'https://github.com/serverless'
-authorName: 'Serverless, Inc.'
-authorAvatar: 'https://avatars1.githubusercontent.com/u/13742415?s=200&v=4'
--->
+# Serverless "Image Upload + Async Processing" API
 
-# Serverless Framework Node HTTP API on AWS
+## Step 1
 
-This template demonstrates how to make a simple HTTP API with Node.js running on AWS Lambda and API Gateway using the Serverless Framework.
+Configure AWS CLI
+- Run `aws configure` with your access key, secret, and region
 
-This template does not include any kind of persistence (database). For more advanced examples, check out the [serverless/examples repository](https://github.com/serverless/examples/) which includes Typescript, Mongo, DynamoDB and other examples.
+## Step 2
 
-## Usage
-
-### Deployment
-
-In order to deploy the example, you need to run the following command:
-
-```
-serverless deploy
+```bash
+pnpm i -g serverless
 ```
 
-After running deploy, you should see output similar to:
+## Step 3
 
-```
-Deploying "serverless-http-api" to stage "dev" (us-east-1)
-
-✔ Service deployed to stack serverless-http-api-dev (91s)
-
-endpoint: GET - https://xxxxxxxxxx.execute-api.us-east-1.amazonaws.com/
-functions:
-  hello: serverless-http-api-dev-hello (1.6 kB)
+```bash
+pnpm i
 ```
 
-_Note_: In current form, after deployment, your API is public and can be invoked by anyone. For production deployments, you might want to configure an authorizer. For details on how to do that, refer to [HTTP API (API Gateway V2) event docs](https://www.serverless.com/framework/docs/providers/aws/events/http-api).
+## Step 4
 
-### Invocation
+Edit `bucketName`, `tableName`, and `queueName` inside `serverless.yml` and inside `utils/constants.js`
 
-After successful deployment, you can call the created application via HTTP:
+## Step 5
 
+Deploy to AWS with `serverless deploy` or `serverless dev` (for dev environment and easier testing)
+
+
+# Testing
+
+## Testing presignedUrl creation with createUpload lambda
+
+```bash
+curl -X POST https://vqz5xh5otl.execute-api.us-east-1.amazonaws.com/uploads
 ```
-curl https://xxxxxxx.execute-api.us-east-1.amazonaws.com/
+
+**Response:** `{presignedUrl, uploadId}`
+
+## Testing processing
+
+```bash
+curl -X PUT \
+  -H "Content-Type: image/png" \
+  --upload-file ./image.png \
+  "PRESIGNED_URL"
 ```
 
-Which should result in response similar to:
+This will process the image and update the record inside DynamoDB using `uploadId`.
+
+*Note: Nothing is returned, only logs for devs.*
+
+## Testing status
+
+We can get info about our upload record by using this command:
+
+```bash
+curl https://vqz5xh5otl.execute-api.us-east-1.amazonaws.com/uploads/{upload-id}
+```
+
+This endpoint returns HTTP response with our upload record data.
+
+Example of response:
 
 ```json
-{ "message": "Go Serverless v4! Your function executed successfully!" }
+{
+  "contentType": "image/png",
+  "createdAt": "2026-03-06T16:19:52.808Z",
+  "fileKey": "uploads/4d31ecfa-b762-4539-beb7-0cb845d2b7d0",
+  "fileSize": 6608,
+  "processedAt": "2026-03-06T16:24:13.943Z",
+  "status": "DONE",
+  "upload_id": "4d31ecfa-b762-4539-beb7-0cb845d2b7d0"
+}
 ```
-
-### Local development
-
-The easiest way to develop and test your function is to use the `dev` command:
-
-```
-serverless dev
-```
-
-This will start a local emulator of AWS Lambda and tunnel your requests to and from AWS Lambda, allowing you to interact with your function as if it were running in the cloud.
-
-Now you can invoke the function as before, but this time the function will be executed locally. Now you can develop your function locally, invoke it, and see the results immediately without having to re-deploy.
-
-When you are done developing, don't forget to run `serverless deploy` to deploy the function to the cloud.

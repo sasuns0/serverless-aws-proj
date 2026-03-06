@@ -1,7 +1,8 @@
 import { DynamoDBClient, UpdateItemCommand } from "@aws-sdk/client-dynamodb";
 import { HeadObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { BUCKET_NAME, REGION, TABLE_NAME } from "../utils/constants.js";
 
-const s3client = new S3Client({ region: 'us-east-1' });
+const s3client = new S3Client({ region: REGION });
 const dynamoClient = new DynamoDBClient({});
 
 export const handler = async (event) => {
@@ -16,7 +17,7 @@ export const handler = async (event) => {
       const key = object["key"];
       const metadata = await s3client.send(
         new HeadObjectCommand({
-          Bucket: "sasun-upload-files",
+          Bucket: BUCKET_NAME,
           Key: key
         })
       );
@@ -31,7 +32,7 @@ export const handler = async (event) => {
 
       const dynamoItemKey = key.split("/")[1];
       await dynamoClient.send(new UpdateItemCommand({
-        TableName: "uploadState",
+        TableName: TABLE_NAME,
         Key: {
           upload_id: { S: dynamoItemKey }
         },

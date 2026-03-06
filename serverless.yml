@@ -3,6 +3,11 @@ org: sasunorg
 # "service" is the name of this project. This will also be added to your AWS resource names.
 service: serverless-aws-proj
 
+custom:
+  bucketName: sasun-upload-files
+  tableName: upload-state
+  queueName: upload-queue
+
 plugins:
   - serverless-iam-roles-per-function
 
@@ -10,9 +15,10 @@ provider:
   name: aws
   runtime: nodejs20.x
   region: us-east-1
-  # Uncomment to easily set up a custom domain. Read the docs for more details:
-  # https://www.serverless.com/framework/docs/providers/aws/guide/domains
-  # domain: api.example.com
+  environment:
+    BUCKET_NAME: ${self:custom.bucketName}
+    TABLE_NAME: ${self:custom.tableName}
+    QUEUE_NAME: ${self:custom.queueName}
 
 functions:
   createUpload:
@@ -73,17 +79,17 @@ resources:
               Resource: !GetAtt uploadQueue.Arn
               Condition:
                 ArnEquals:
-                  aws:SourceArn: "arn:aws:s3:::sasun-upload-files"
+                  aws:SourceArn: "arn:aws:s3:::${self:custom.bucketName}"
         Queues:
           - !Ref uploadQueue
     uploadQueue:
       Type: AWS::SQS::Queue
       Properties:
-        QueueName: "upload-queue"
+        QueueName: ${self:custom.queueName}
     uploadState:
       Type: AWS::DynamoDB::Table
       Properties:
-        TableName: uploadState
+        TableName: ${self:custom.tableName}
         AttributeDefinitions:
           - AttributeName: upload_id
             AttributeType: S
@@ -96,7 +102,7 @@ resources:
     uploadedFilesBucket:
       Type: AWS::S3::Bucket
       Properties:
-        BucketName: sasun-upload-files
+        BucketName: ${self:custom.bucketName}
         NotificationConfiguration:
           QueueConfigurations:
             - Event: "s3:ObjectCreated:Put"
