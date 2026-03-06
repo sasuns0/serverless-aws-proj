@@ -23,11 +23,54 @@ functions:
         Action:
           - dynamodb:PutItem
         Resource: !GetAtt uploadState.Arn
+      - Effect: "Allow"
+        Action:
+          - s3:PutObject
+        Resource: !Sub "${uploadedFilesBucket.Arn}/uploads/*"
     events:
       - httpApi: "POST /uploads"
+  processUpload:
+    handler: handlers/processUpload.handler
+    iamRoleStatementsName: process-upload-role
+    iamRoleStatements:
+      - Effect: "Allow"
+        Action:
+          - dynamodb:UpdateItem
+        Resource: !GetAtt uploadState.Arn
 
+      - Effect: "Allow"
+        Action:
+          - s3:GetObject
+        Resource: !Sub "${uploadedFilesBucket.Arn}/uploads/*"
+
+    events:
+      - sqs:
+          arn:
+            Fn::GetAtt:
+              - uploadQueue
+              - Arn
 resources:
   Resources:
+    uploadQueuePolicy:
+      Type: AWS::SQS::QueuePolicy
+      Properties:
+        PolicyDocument:
+          Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Principal:
+                Service: s3.amazonaws.com
+              Action: sqs:SendMessage
+              Resource: !GetAtt uploadQueue.Arn
+              Condition:
+                ArnEquals:
+                  aws:SourceArn: !GetAtt uploadedFilesBucket.Arn
+        Queues:
+          - !Ref uploadQueue
+    uploadQueue:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: "upload-queue"
     uploadState:
       Type: AWS::DynamoDB::Table
       Properties:
@@ -41,3 +84,11 @@ resources:
         ProvisionedThroughput:
           ReadCapacityUnits: 1
           WriteCapacityUnits: 1
+    uploadedFilesBucket:
+      Type: AWS::S3::Bucket
+      Properties:
+        BucketName: sasun-upload-files
+        NotificationConfiguration:
+          QueueConfigurations:
+            - Event: "s3:ObjectCreated:Put"
+              Queue: !GetAtt uploadQueue.Arn

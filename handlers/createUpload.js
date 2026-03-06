@@ -4,15 +4,15 @@ import { DynamoDBClient, PutItemCommand } from "@aws-sdk/client-dynamodb";
 
 import crypto from "node:crypto";
 
-export const handler = async () => {
-  const client = new S3Client({ region: "us-east-1" });
-  const dynamoClient = new DynamoDBClient({});
+const client = new S3Client({ region: "us-east-1" });
+const dynamoClient = new DynamoDBClient({});
 
+export const handler = async () => {
   const uploadId = crypto.randomUUID();
   const key = `uploads/${uploadId}`;
 
-  const command = new PutObjectCommand({ Bucket: "myapp", Key: key });
-  const url = await getSignedUrl(client, command, { expiresIn: 900 });
+  const command = new PutObjectCommand({ Bucket: "sasun-upload-files", Key: key });
+  const url = await getSignedUrl(client, command, { expiresIn: 3600 });
 
   const params = {
     TableName: "uploadState",
