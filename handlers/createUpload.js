@@ -19,7 +19,7 @@ export const handler = async () => {
     Item: {
       "upload_id": { S: uploadId },
       "status": { S: "PENDING" },
-      "created_at": { S: new Date().toISOString() }
+      "createdAt": { S: new Date().toISOString() }
     }
   };
 

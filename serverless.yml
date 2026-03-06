@@ -29,6 +29,16 @@ functions:
         Resource: !Sub "${uploadedFilesBucket.Arn}/uploads/*"
     events:
       - httpApi: "POST /uploads"
+  getUploadStatus:
+    handler: handlers/getUploadStatus.handler
+    iamRoleStatementsName: get-upload-status
+    iamRoleStatements:
+      - Effect: "Allow"
+        Action:
+          - dynamodb:GetItem
+        Resource: !GetAtt uploadState.Arn
+    events:
+      - httpApi: "GET /uploads/{uploadId}"
   processUpload:
     handler: handlers/processUpload.handler
     iamRoleStatementsName: process-upload-role
@@ -42,7 +52,6 @@ functions:
         Action:
           - s3:GetObject
         Resource: !Sub "${uploadedFilesBucket.Arn}/uploads/*"
-
     events:
       - sqs:
           arn:
@@ -64,7 +73,7 @@ resources:
               Resource: !GetAtt uploadQueue.Arn
               Condition:
                 ArnEquals:
-                  aws:SourceArn: !GetAtt uploadedFilesBucket.Arn
+                  aws:SourceArn: "arn:aws:s3:::sasun-upload-files"
         Queues:
           - !Ref uploadQueue
     uploadQueue:
